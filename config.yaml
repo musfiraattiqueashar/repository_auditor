@@ -1,0 +1,36 @@
+# Repository Health Auditor Configuration
+
+# GitHub repository to audit (format: owner/repo) - using smaller repo for testing
+github_repo: "octocat/Hello-World"
+repo_url: "https://github.com/octocat/Hello-World"  # Keep for backward compatibility
+
+
+# Local path where repository will be cloned (fallback for filesystem analysis)
+local_path: "./temp_repo"
+
+# Analysis settings
+analysis:
+  max_files_to_scan: 100  # Prevent API rate limiting
+  file_types: [".py", ".js", ".ts", ".go", ".java", ".cpp", ".rs", ".md"]
+  skip_directories: ["node_modules", ".git", "dist", "build", "target", "__pycache__"]
+
+# Checker configurations
+checkers:
+  # File length checker
+  file_length:
+    max_lines: 500  # Maximum lines per file before warning
+  
+  # TODO marker detector
+  todo:
+    patterns:  # Keywords to search for in code
+      - TODO
+      - FIXME
+      - HACK
+      - XXX
+      - BUG
+      - OPTIMIZE
+
+# Output configuration
+output:
+  report_filename: "health-report.md"
+  format: "markdown"  # markdown or json
