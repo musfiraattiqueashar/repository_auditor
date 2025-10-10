@@ -1,0 +1,72 @@
+name: Run ADK Project
+
+on:
+  push:
+    branches: [ main, dev ]
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Install uv
+      uses: astral-sh/setup-uv@v4
+      with:
+        enable-cache: true
+    
+    - name: Set up Python
+      run: uv python install 3.13
+    
+    - name: Install dependencies
+      run: uv sync
+    
+    - name: Create environment file
+      run: |
+        mkdir -p agents
+        cat > agents/.env << EOF
+        GOOGLE_API_KEY=${{ secrets.GOOGLE_API_KEY }}
+        GITHUB_PERSONAL_ACCESS_TOKEN=${{ secrets.GH_PAT }}
+        EOF
+    
+    - name: Run ADK project
+      run: |
+        uv run adk run > output.txt 2>&1 || true
+        cat output.txt
+      timeout-minutes: 10
+    
+    - name: Post comment on commit
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ secrets.GH_PAT }}
+        script: |
+          const fs = require('fs');
+          const output = fs.readFileSync('output.txt', 'utf8');
+          
+          const comment = `## 🤖 ADK Project Output
+          
+          **Commit:** \`${context.sha.substring(0, 7)}\`
+          **Workflow:** [View Run](${context.payload.repository.html_url}/actions/runs/${context.runId})
+          
+          <details open>
+          <summary><b>Execution Results</b></summary>
+          
+          \`\`\`
+          ${output.substring(0, 60000)}
+          \`\`\`
+          
+          </details>`;
+          
+          await github.rest.repos.createCommitComment({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            commit_sha: context.sha,
+            body: comment
+          });
+          
+          console.log('✅ Posted output as commit comment');
