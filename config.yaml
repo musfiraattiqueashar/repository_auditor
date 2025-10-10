@@ -4,6 +4,7 @@
 github_repo: "octocat/Hello-World"
 repo_url: "https://github.com/octocat/Hello-World"  # Keep for backward compatibility
 
+model: "gemini-2.0-flash"  
 
 # Local path where repository will be cloned (fallback for filesystem analysis)
 local_path: "./temp_repo"
