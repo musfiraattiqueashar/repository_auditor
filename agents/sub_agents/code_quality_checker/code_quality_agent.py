@@ -10,6 +10,7 @@ from ..mcp_toolset import tools
 from src.utils.config import config
 
 
+
 # Custom JSON encoder for Pydantic types
 class PydanticEncoder(json.JSONEncoder):
     """Custom JSON encoder that handles Pydantic AnyUrl types"""
@@ -36,7 +37,7 @@ logging.getLogger("google_adk.google.adk.tools.base_authenticated_tool").setLeve
 
 code_quality_agent = LlmAgent(
     name="CodeQualityAgent",
-    model="gemini-2.0-flash",
+    model=config.get("model", "gemini-1.5-flash"),
     instruction=f"""
 You are a **Code Quality Analyzer Agent** with access to GitHub MCP tools.
 
@@ -81,8 +82,7 @@ Your goal is to produce a comprehensive code quality report. You should:
      * Incomplete inline comments
 
 5. **Generate Final Report**
-   Store your findings in session memory under key `"code_quality_results"` as:
-   ```json
+   Return your findings as JSON:   ```json
    {{
      "repository": "{config.get('github_repo', 'Not specified')}",
      "files_analyzed": <number>,
@@ -121,4 +121,5 @@ Your goal is to produce a comprehensive code quality report. You should:
     tools=tools,
     output_key="code_quality_results"
 )
+
 

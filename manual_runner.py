@@ -6,20 +6,16 @@ from google.adk.runners import InMemoryRunner
 from google.genai import types
 from dotenv import load_dotenv
 
-logging.getLogger('google.adk').setLevel(logging.DEBUG)
-logging.getLogger('mcp').setLevel(logging.DEBUG)
-
-# Add src directory to path before importing our modules
-src_dir = os.path.join(os.path.dirname(__file__), 'src')
-src_dir = os.path.abspath(src_dir)
-if src_dir not in sys.path:
-    sys.path.insert(0, src_dir)
-
-# from src.agents.orchestrator import root_agent  # noqa: E402
-from agents.orchestrator import root_agent  # noqa: E402
+# Load environment variables FIRST (before any imports that need them)
 load_dotenv()
 
-# sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+# Add PROJECT ROOT to path (not src/ - agents/ is at root level)
+project_root = os.path.dirname(os.path.abspath(__file__))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
+# Now import from agents package
+from agents.orchestrator import orchestrator  # Correct: agents/ is at project root
 
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 if not GOOGLE_API_KEY:
@@ -27,20 +23,12 @@ if not GOOGLE_API_KEY:
 
 os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
 
-# Configure logging
-logging.basicConfig(
-    level=logging.DEBUG,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-# Enable debug logging for relevant modules
-logging.getLogger('google.adk').setLevel(logging.DEBUG)
-logging.getLogger('mcp').setLevel(logging.DEBUG)
 
 APP_NAME = "repository_health_auditor"
 USER_ID = "user1"
 
 runner = InMemoryRunner(
-    agent=root_agent,
+    agent=orchestrator,  # Fixed: use orchestrator, not root_agent
     app_name=APP_NAME
 )
 
@@ -68,13 +56,7 @@ async def run_pipeline():
         session_id=session.id,
         new_message=content
     ):
-        # Debug output - show everything
-        # print(f"[DEBUG] Event received: {event}")
-        # print(f"[DEBUG] Event type: {type(event)}")
-        # print(f"[DEBUG] Event author: {getattr(event, 'author', 'N/A')}")
-        # print(f"[DEBUG] Event content: {getattr(event, 'content', 'N/A')}\n")
-        
-        # Also show nice formatted output
+
         if event.content and event.content.parts:
             for part in event.content.parts:
                 if hasattr(part, 'text') and part.text:
@@ -82,10 +64,10 @@ async def run_pipeline():
                     print(f"🤖 {event.author}: {part.text}\n")
                 elif hasattr(part, 'function_call') and part.function_call:
                     print(f"🔧 {event.author} calling: {part.function_call.name}")
-                    if hasattr(part.function_call, 'args'):
-                        print(f"   Arguments: {part.function_call.args}\n")
-                elif hasattr(part, 'function_response') and part.function_response:
-                    print(f"✅ Function result received from: {part.function_response.name}\n")
+                #     if hasattr(part.function_call, 'args'):
+                #         print(f"   Arguments: {part.function_call.args}\n")
+                # elif hasattr(part, 'function_response') and part.function_response:
+                #     print(f"✅ Function result received from: {part.function_response.name}\n")
         await asyncio.sleep(0)
     
     if response_count == 0:

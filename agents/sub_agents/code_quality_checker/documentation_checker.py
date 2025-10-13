@@ -15,7 +15,7 @@ print("Using GitHub Token:", github_token if github_token else "No token found")
 
 documentation_agent = LlmAgent(
     name="DocumentationAgent",
-    model="gemini-2.0-flash",
+    model=config.get("model", "gemini-1.5-flash"),
     instruction=f"""
 You are a **Documentation Auditor Agent** with access to GitHub MCP tools.
 
@@ -67,8 +67,7 @@ For each documentation file you find, evaluate:
 ---
 ### Output Format
 
-Store your findings in session memory under key `"documentation_results"`:
-
+Return your findings as JSON:
 ```json
 {{
   "repository": "{config.get('github_repo', 'Not specified')}",
@@ -138,4 +137,5 @@ Think strategically about how to explore the repository:
     tools=tools,
     output_key="documentation_results"
 )
+
 

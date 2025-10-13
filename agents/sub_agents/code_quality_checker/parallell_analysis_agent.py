@@ -8,14 +8,15 @@ from .code_quality_agent import code_quality_agent
 from .documentation_checker import documentation_agent
 from .activity_agent import activity_agent
 from .dependency_agent import dependency_agent
+from src.utils.config import config
 
 _parallel_executor = ParallelAgent(
     name="ParallelExecutor",
     sub_agents=[
-        code_quality_agent,
-        documentation_agent,
+        # code_quality_agent,
+        # documentation_agent,
         dependency_agent,  
-        activity_agent
+        # activity_agent
     ],
     description="Runs specialized analysis agents concurrently"
 )
@@ -23,24 +24,24 @@ _parallel_executor = ParallelAgent(
 # Aggregator agent that combines parallel results
 _aggregator_agent = LlmAgent(
     name="ResultsAggregator",
-    model="gemini-2.0-flash",
+    model=config.get("model", "gemini-1.5-flash"),
     instruction="""You are a Results Aggregator. 
 
 Combine all analysis results from parallel agents into a unified structure.
 
 Expected input keys:
 - code_quality_results (from code_quality_agent)
-- documentation_results (optional, from documentation_agent)
-- repository_health_results (optional, from repository_health_agent)
-- dependency_results (optional, from dependency_agent)
+- documentation_results (from documentation_agent)
+- activity_results (from activity_agent)
+- dependency_results (from dependency_agent)
 
 Create output with key 'analysis_results':
 {{
   "code_quality": {{...from code_quality_results...}},
   "documentation": {{...from documentation_results...}},
-  "repository_health": {{...from repository_health_results...}},
-  "dependencies": {{...from dependency_results if present...}},
-  "combined_score": <weighted average: code_quality(30%), docs(20%), health(40%), deps(10%)>,
+  "activity": {{...from activity_results...}},
+  "dependencies": {{...from dependency_results...}},
+  "combined_score": <weighted average: code_quality(30%), docs(20%), activity(40%), deps(10%)>,
   "total_issues": <sum across all categories>,
   "analysis_timestamp": "<ISO 8601 timestamp>"
 }}
