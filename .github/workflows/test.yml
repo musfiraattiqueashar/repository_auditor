@@ -36,7 +36,7 @@ jobs:
     
     - name: Run ADK project
       run: |
-        uv run adk run > output.txt 2>&1 || true
+        uv run python manual_runner.py > output.txt 2>&1 || true
         cat output.txt
       timeout-minutes: 10
     
